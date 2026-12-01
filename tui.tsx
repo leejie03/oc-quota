@@ -307,7 +307,12 @@ export default Plugin.define({
         const windows = ready.windows.map((window) => {
           const label =
             window.label ?? formatWindowLabel(window.limitWindowSeconds);
-          return `${label} ${Math.round(remainingPercent(window.usedPercent))}%`;
+          const resetSeconds = Number.isFinite(window.resetAfterSeconds)
+            ? Math.max(0, window.resetAfterSeconds)
+            : 0;
+          return `${label} ${Math.round(remainingPercent(window.usedPercent))}% (${formatDuration(
+            resetSeconds,
+          )})`;
         });
         const name = ready.provider === "openai" ? "OpenAI" : "OpenCode";
         return `${name} · ${windows.join("  ")}`;
