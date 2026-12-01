@@ -325,7 +325,7 @@ export default Plugin.define({
       render: ({ sessionID }) => <SidebarContent sessionID={sessionID} />,
     });
     const removeFooter = context.ui.slot({
-      prepend: "prompt.footer",
+      prepend: "prompt.footer.status",
       render: ({ sessionID }) => <PromptQuota sessionID={sessionID} />,
     });
 
