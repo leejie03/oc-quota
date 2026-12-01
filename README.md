@@ -24,6 +24,7 @@ The plugin does not add a slash tool.
 - Picks the provider from the active conversation's model: OpenAI or OpenCode Go.
 - Bars show quota remaining and mark the even-spending pace with a `│` marker.
 - Caches the last result per provider, so pane changes do not flash a loader.
+- Shows a one-line summary under the prompt while the sidebar is closed.
 - Hides itself when the provider has no quota.
 
 OpenAI credentials stay in OpenCode; only quota data is sent to the TUI through

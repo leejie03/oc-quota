@@ -1,5 +1,5 @@
 import { Plugin } from "@opencode/plugin/tui";
-import { createEffect, createSignal, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
 
 import type { QuotaWindow } from "./lib/openai";
 import { parseOpenCodeUsageWindows } from "./lib/opencode-usage";
@@ -36,95 +36,60 @@ const MIN_FETCH_INTERVAL_MS = 30 * 1000;
 export default Plugin.define({
   id: "oc-quota.tui",
   setup(context) {
+    const api = context.client.rpc(OcQuotaRpc);
     const readyCache: Partial<Record<QuotaProvider, ReadyState>> = {};
     const lastFetchAt: Partial<Record<QuotaProvider, number>> = {};
+    const [state, setState] = createSignal<SidebarState>({ kind: "none" });
+    const [sidebarOpen, setSidebarOpen] = createSignal(false);
+    let requestID = 0;
 
-    function SidebarContent(props: { sessionID?: string }) {
-      const [state, setState] = createSignal<SidebarState>({
-        kind: "loading",
-        provider: "opencode",
-      });
-      const [sidebarWidth, setSidebarWidth] = createSignal(1);
-      const api = context.client.rpc(OcQuotaRpc);
-      let sidebarBox: { width: number } | undefined;
-      let requestID = 0;
+    function selectedProvider(): QuotaProvider | undefined {
+      return quotaProviderForModel(context.ui.model.current()?.providerID);
+    }
 
-      function selectedSession() {
-        return props.sessionID
-          ? context.data.session.get(props.sessionID)
-          : undefined;
-      }
+    function selectedLocation(sessionID?: string) {
+      return {
+        directory:
+          (sessionID
+            ? context.data.session.get(sessionID)?.location.directory
+            : undefined) ??
+          context.location?.directory ??
+          context.data.location.default().directory,
+      };
+    }
 
-      function selectedProvider(): QuotaProvider | undefined {
-        const promptProvider = context.ui.model.current()?.providerID;
-        return quotaProviderForModel(
-          promptProvider ?? selectedSession()?.model?.providerID,
-        );
-      }
+    function showCachedOrLoading(provider: QuotaProvider) {
+      setState(readyCache[provider] ?? { kind: "loading", provider });
+    }
 
-      function selectedLocation() {
-        return {
-          directory:
-            selectedSession()?.location.directory ??
-            context.location?.directory ??
-            context.data.location.default().directory,
-        };
-      }
-
-      function showCachedOrLoading(provider: QuotaProvider) {
-        setState(readyCache[provider] ?? { kind: "loading", provider });
-      }
-
-      async function refresh(
-        provider: QuotaProvider,
-        location: ReturnType<typeof selectedLocation>,
+    async function refresh(
+      provider: QuotaProvider,
+      location: ReturnType<typeof selectedLocation>,
+    ) {
+      const now = Date.now();
+      if (
+        lastFetchAt[provider] !== undefined &&
+        now - lastFetchAt[provider]! < MIN_FETCH_INTERVAL_MS
       ) {
-        const now = Date.now();
-        if (
-          lastFetchAt[provider] !== undefined &&
-          now - lastFetchAt[provider]! < MIN_FETCH_INTERVAL_MS
-        ) {
-          showCachedOrLoading(provider);
-          return;
-        }
-        const currentRequest = ++requestID;
-        lastFetchAt[provider] = now;
         showCachedOrLoading(provider);
+        return;
+      }
+      const currentRequest = ++requestID;
+      lastFetchAt[provider] = now;
+      showCachedOrLoading(provider);
 
-        try {
-          let windows: QuotaWindow[];
+      try {
+        let windows: QuotaWindow[];
 
-          if (provider === "openai") {
-            const result = (await api.openaiUsage({})) as {
-              status:
-                | "ready"
-                | "no-account"
-                | "unsupported-auth"
-                | "cli-unavailable";
-              windows: QuotaWindow[];
-            };
-
-            if (
-              currentRequest !== requestID ||
-              provider !== selectedProvider()
-            ) {
-              return;
-            }
-            if (result.status === "unsupported-auth") {
-              setState({ kind: "unsupported-auth", provider });
-              return;
-            }
-            if (result.status === "cli-unavailable") {
-              setState({ kind: "cli-unavailable", provider });
-              return;
-            }
-            windows = result.windows;
-          } else {
-            const result = await context.client.experimental.usage.limits({
-              location,
-            });
-            windows = parseOpenCodeUsageWindows(result.data);
-          }
+        if (provider === "openai") {
+          const result = (await api.openaiUsage({})) as {
+            status:
+              | "ready"
+              | "no-account"
+              | "unsupported-auth"
+              | "cli-unavailable";
+            windows: QuotaWindow[];
+          };
 
           if (
             currentRequest !== requestID ||
@@ -132,65 +97,94 @@ export default Plugin.define({
           ) {
             return;
           }
-          if (!windows.length) {
-            setState({ kind: "no-account", provider });
+          if (result.status === "unsupported-auth") {
+            setState({ kind: "unsupported-auth", provider });
             return;
           }
-
-          const ready: ReadyState = {
-            kind: "ready",
-            provider,
-            windows,
-            updatedAt: Date.now(),
-          };
-          readyCache[provider] = ready;
-          setState(ready);
-        } catch {
-          if (
-            currentRequest === requestID &&
-            provider === selectedProvider()
-          ) {
-            setState(readyCache[provider] ?? { kind: "error", provider });
+          if (result.status === "cli-unavailable") {
+            setState({ kind: "cli-unavailable", provider });
+            return;
           }
+          windows = result.windows;
+        } else {
+          const result = await context.client.experimental.usage.limits({
+            location,
+          });
+          windows = parseOpenCodeUsageWindows(result.data);
+        }
+
+        if (
+          currentRequest !== requestID ||
+          provider !== selectedProvider()
+        ) {
+          return;
+        }
+        if (!windows.length) {
+          setState({ kind: "no-account", provider });
+          return;
+        }
+
+        const ready: ReadyState = {
+          kind: "ready",
+          provider,
+          windows,
+          updatedAt: Date.now(),
+        };
+        readyCache[provider] = ready;
+        setState(ready);
+      } catch {
+        if (
+          currentRequest === requestID &&
+          provider === selectedProvider()
+        ) {
+          setState(readyCache[provider] ?? { kind: "error", provider });
         }
       }
+    }
 
-      function currentState(): SidebarState {
-        const provider = selectedProvider();
-        if (!provider) return { kind: "none" };
-        const current = state();
-        if (current.kind === "none" || current.provider !== provider) {
-          return readyCache[provider] ?? { kind: "loading", provider };
-        }
-        return current;
+    function currentState(): SidebarState {
+      const provider = selectedProvider();
+      if (!provider) return { kind: "none" };
+      const current = state();
+      if (current.kind === "none" || current.provider !== provider) {
+        return readyCache[provider] ?? { kind: "loading", provider };
       }
+      return current;
+    }
 
-      function readyState() {
-        const current = currentState();
-        return current.kind === "ready" ? current : undefined;
-      }
+    function readyState() {
+      const current = currentState();
+      return current.kind === "ready" ? current : undefined;
+    }
 
-      function visible() {
-        const kind = currentState().kind;
-        return kind === "loading" || kind === "ready";
-      }
-
+    function useQuota(sessionID?: string) {
       createEffect(() => {
         const provider = selectedProvider();
         if (!provider) {
           setState({ kind: "none" });
           return;
         }
-        void refresh(provider, selectedLocation());
+        void refresh(provider, selectedLocation(sessionID));
       });
       const timer = setInterval(() => {
         const provider = selectedProvider();
-        if (provider) void refresh(provider, selectedLocation());
+        if (provider) void refresh(provider, selectedLocation(sessionID));
       }, REFRESH_INTERVAL_MS);
-      onCleanup(() => {
-        clearInterval(timer);
-        requestID++;
-      });
+      onCleanup(() => clearInterval(timer));
+    }
+
+    function SidebarContent(props: { sessionID?: string }) {
+      const [sidebarWidth, setSidebarWidth] = createSignal(1);
+      let sidebarBox: { width: number } | undefined;
+
+      useQuota(props.sessionID);
+      onMount(() => setSidebarOpen(true));
+      onCleanup(() => setSidebarOpen(false));
+
+      function visible() {
+        const kind = currentState().kind;
+        return kind === "loading" || kind === "ready";
+      }
 
       const color = context.theme.text.base;
       const mutedColor = context.theme.text.muted;
@@ -302,13 +296,42 @@ export default Plugin.define({
       );
     }
 
-    const removeSlot = context.ui.slot({
+    function PromptQuota(props: { sessionID?: string }) {
+      useQuota(props.sessionID);
+
+      const mutedColor = context.theme.text.muted;
+
+      function summary() {
+        const ready = readyState();
+        if (!ready) return "";
+        const windows = ready.windows.map((window) => {
+          const label =
+            window.label ?? formatWindowLabel(window.limitWindowSeconds);
+          return `${label} ${Math.round(remainingPercent(window.usedPercent))}%`;
+        });
+        const name = ready.provider === "openai" ? "OpenAI" : "OpenCode";
+        return `${name} · ${windows.join("  ")}`;
+      }
+
+      return (
+        <Show when={!sidebarOpen() && summary()}>
+          <text fg={mutedColor}>{summary()}</text>
+        </Show>
+      );
+    }
+
+    const removeSidebar = context.ui.slot({
       append: "sidebar.content",
       render: ({ sessionID }) => <SidebarContent sessionID={sessionID} />,
     });
+    const removeFooter = context.ui.slot({
+      append: "prompt.footer",
+      render: ({ sessionID }) => <PromptQuota sessionID={sessionID} />,
+    });
 
     return () => {
-      removeSlot();
+      removeSidebar();
+      removeFooter();
     };
   },
 });
