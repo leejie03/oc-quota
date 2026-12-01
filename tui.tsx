@@ -309,13 +309,12 @@ export default Plugin.define({
             window.label ?? formatWindowLabel(window.limitWindowSeconds);
           return `${label} ${Math.round(remainingPercent(window.usedPercent))}%`;
         });
-        const name = ready.provider === "openai" ? "OpenAI" : "OpenCode";
-        return `${name} · ${windows.join("  ")}`;
+        return windows.join("  ");
       }
 
       return (
         <Show when={!sidebarOpen() && summary()}>
-          <box flexDirection="row" flexGrow={1} justifyContent="flex-end">
+          <box flexDirection="row" marginLeft="auto">
             <text fg={mutedColor}>{summary()}</text>
           </box>
         </Show>
