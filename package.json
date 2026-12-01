@@ -13,5 +13,8 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/leejie03/oc-quota.git"
+  },
+  "dependencies": {
+    "@opencode/plugin": "latest"
   }
 }
