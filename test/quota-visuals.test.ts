@@ -35,11 +35,13 @@ test("labels five-hour and seven-day quota windows", () => {
   assert.equal(formatWindowLabel(0), "quota");
 });
 
-test("uses OpenAI quota only for OpenAI models", () => {
+test("uses quota only for OpenAI and OpenCode providers", () => {
   assert.equal(quotaProviderForModel("openai"), "openai");
   assert.equal(quotaProviderForModel("opencode"), "opencode");
   assert.equal(quotaProviderForModel("opencode-go"), "opencode");
-  assert.equal(quotaProviderForModel(undefined), "opencode");
+  assert.equal(quotaProviderForModel("deepseek"), undefined);
+  assert.equal(quotaProviderForModel("anthropic"), undefined);
+  assert.equal(quotaProviderForModel(undefined), undefined);
 });
 
 test("maps OpenCode Go meters to sidebar quota windows", () => {

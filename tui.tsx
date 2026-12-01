@@ -22,6 +22,7 @@ type ReadyState = {
 };
 
 type SidebarState =
+  | { kind: "none" }
   | { kind: "loading"; provider: QuotaProvider }
   | { kind: "no-account"; provider: QuotaProvider }
   | { kind: "unsupported-auth"; provider: QuotaProvider }
@@ -54,7 +55,7 @@ export default Plugin.define({
           : undefined;
       }
 
-      function selectedProvider(): QuotaProvider {
+      function selectedProvider(): QuotaProvider | undefined {
         const promptProvider = context.ui.model.current()?.providerID;
         return quotaProviderForModel(
           promptProvider ?? selectedSession()?.model?.providerID,
@@ -75,8 +76,8 @@ export default Plugin.define({
       }
 
       async function refresh(
-        provider = selectedProvider(),
-        location = selectedLocation(),
+        provider: QuotaProvider,
+        location: ReturnType<typeof selectedLocation>,
       ) {
         const now = Date.now();
         if (
@@ -156,10 +157,12 @@ export default Plugin.define({
 
       function currentState(): SidebarState {
         const provider = selectedProvider();
+        if (!provider) return { kind: "none" };
         const current = state();
-        return current.provider === provider
-          ? current
-          : (readyCache[provider] ?? { kind: "loading", provider });
+        if (current.kind === "none" || current.provider !== provider) {
+          return readyCache[provider] ?? { kind: "loading", provider };
+        }
+        return current;
       }
 
       function readyState() {
@@ -172,11 +175,18 @@ export default Plugin.define({
         return kind === "loading" || kind === "ready";
       }
 
-      createEffect(() => void refresh(selectedProvider(), selectedLocation()));
-      const timer = setInterval(
-        () => void refresh(selectedProvider(), selectedLocation()),
-        REFRESH_INTERVAL_MS,
-      );
+      createEffect(() => {
+        const provider = selectedProvider();
+        if (!provider) {
+          setState({ kind: "none" });
+          return;
+        }
+        void refresh(provider, selectedLocation());
+      });
+      const timer = setInterval(() => {
+        const provider = selectedProvider();
+        if (provider) void refresh(provider, selectedLocation());
+      }, REFRESH_INTERVAL_MS);
       onCleanup(() => {
         clearInterval(timer);
         requestID++;
