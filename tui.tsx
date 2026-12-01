@@ -315,7 +315,9 @@ export default Plugin.define({
 
       return (
         <Show when={!sidebarOpen() && summary()}>
-          <text fg={mutedColor}>{summary()}</text>
+          <box flexGrow={1} justifyContent="flex-end">
+            <text fg={mutedColor}>{summary()}</text>
+          </box>
         </Show>
       );
     }
@@ -325,7 +327,7 @@ export default Plugin.define({
       render: ({ sessionID }) => <SidebarContent sessionID={sessionID} />,
     });
     const removeFooter = context.ui.slot({
-      prepend: "prompt.footer.status",
+      append: "prompt.footer",
       render: ({ sessionID }) => <PromptQuota sessionID={sessionID} />,
     });
 
