@@ -3,7 +3,8 @@
 OpenCode plugin with a quota sidebar for the active conversation's provider:
 OpenAI when its model uses OpenAI, and OpenCode Go otherwise. It shows
 remaining-quota bars, an even-pace marker, and 24-hour update timestamps. The
-sidebar refreshes every five minutes and caches recent results.
+sidebar refreshes every five minutes and caches recent results. It stays hidden
+when the provider has no quota.
 
 Install this repository as an OpenCode plugin. It does not add a slash tool.
 

@@ -167,6 +167,11 @@ export default Plugin.define({
         return current.kind === "ready" ? current : undefined;
       }
 
+      function visible() {
+        const kind = currentState().kind;
+        return kind === "loading" || kind === "ready";
+      }
+
       createEffect(() => void refresh(selectedProvider(), selectedLocation()));
       const timer = setInterval(
         () => void refresh(selectedProvider(), selectedLocation()),
@@ -192,104 +197,94 @@ export default Plugin.define({
             if (sidebarBox) setSidebarWidth(sidebarBox.width);
           }}
         >
-          <text fg={color}>
-            {selectedProvider() === "openai"
-              ? "OpenAI quota"
-              : "OpenCode quota"}
-          </text>
-          <Show when={currentState().kind === "loading"}>
-            <text fg={color}>Loading…</text>
-          </Show>
-          <Show when={currentState().kind === "no-account"}>
-            <text fg={color}>
-              {selectedProvider() === "openai"
-                ? "No OpenAI quota found"
-                : "No OpenCode quota found"}
-            </text>
-          </Show>
-          <Show when={currentState().kind === "unsupported-auth"}>
-            <text fg={color}>Quota unavailable for this login</text>
-            <text fg={color}>Add Codex legacy via /connect</text>
-          </Show>
-          <Show when={currentState().kind === "cli-unavailable"}>
-            <text fg={color}>Codex CLI not found</text>
-          </Show>
-          <Show when={currentState().kind === "error"}>
-            <text fg={color}>Quota unavailable</text>
-          </Show>
-          <Show when={readyState()}>
+          <Show when={visible()}>
             <box flexDirection="column">
-              {readyState()?.windows.map((window) => {
-                const percentLeft = remainingPercent(window.usedPercent);
-                const label =
-                  window.label ?? formatWindowLabel(window.limitWindowSeconds);
-                const labelColumn = label.padEnd(2);
-                const barPrefix = `${labelColumn} `;
-                const resetSeconds = Number.isFinite(
-                  window.resetAfterSeconds,
-                )
-                  ? Math.max(0, window.resetAfterSeconds)
-                  : 0;
-                const pacePercent =
-                  Number.isFinite(window.limitWindowSeconds) &&
-                  window.limitWindowSeconds > 0
-                    ? (resetSeconds / window.limitWindowSeconds) * 100
-                    : 0;
-                const barWidth = Math.max(
-                  1,
-                  sidebarWidth() - barPrefix.length,
-                );
-                const bar = createProgressBar(
-                  percentLeft,
-                  barWidth,
-                  pacePercent,
-                );
-                const filledLength = Math.round(
-                  (Math.max(0, Math.min(100, percentLeft)) / 100) * barWidth,
-                );
-                const markerIndex = bar.indexOf("│");
-
-                return (
-                  <box flexDirection="column">
-                    <box flexDirection="row">
-                      <text fg={color}>
-                        {barPrefix}
-                        {bar.slice(0, filledLength)}
-                      </text>
-                      <Show when={markerIndex >= filledLength}>
-                        <text fg={mutedColor}>
-                          {bar.slice(filledLength, markerIndex)}
-                        </text>
-                        <text fg={accentColor}>│</text>
-                        <text fg={mutedColor}>
-                          {bar.slice(markerIndex + 1)}
-                        </text>
-                      </Show>
-                      <Show when={markerIndex < filledLength}>
-                        <text fg={mutedColor}>{bar.slice(filledLength)}</text>
-                      </Show>
-                    </box>
-                    <text fg={mutedColor}>
-                      {`${" ".repeat(barPrefix.length)}${Math.round(percentLeft)}% (${formatDuration(
-                        resetSeconds,
-                      )})`}
-                    </text>
-                  </box>
-                );
-              })}
               <text fg={color}>
-                {readyState()
-                  ? `Updated ${new Date(readyState()!.updatedAt).toLocaleTimeString(
-                      [],
-                      {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        second: "2-digit",
-                        hour12: false,
-                      },
-                    )}`
-                  : ""}
+                {selectedProvider() === "openai"
+                  ? "OpenAI quota"
+                  : "OpenCode quota"}
               </text>
+              <Show when={currentState().kind === "loading"}>
+                <text fg={color}>Loading…</text>
+              </Show>
+              <Show when={readyState()}>
+                <box flexDirection="column">
+                  {readyState()?.windows.map((window) => {
+                    const percentLeft = remainingPercent(window.usedPercent);
+                    const label =
+                      window.label ??
+                      formatWindowLabel(window.limitWindowSeconds);
+                    const labelColumn = label.padEnd(2);
+                    const barPrefix = `${labelColumn} `;
+                    const resetSeconds = Number.isFinite(
+                      window.resetAfterSeconds,
+                    )
+                      ? Math.max(0, window.resetAfterSeconds)
+                      : 0;
+                    const pacePercent =
+                      Number.isFinite(window.limitWindowSeconds) &&
+                      window.limitWindowSeconds > 0
+                        ? (resetSeconds / window.limitWindowSeconds) * 100
+                        : 0;
+                    const barWidth = Math.max(
+                      1,
+                      sidebarWidth() - barPrefix.length,
+                    );
+                    const bar = createProgressBar(
+                      percentLeft,
+                      barWidth,
+                      pacePercent,
+                    );
+                    const filledLength = Math.round(
+                      (Math.max(0, Math.min(100, percentLeft)) / 100) * barWidth,
+                    );
+                    const markerIndex = bar.indexOf("│");
+
+                    return (
+                      <box flexDirection="column">
+                        <box flexDirection="row">
+                          <text fg={color}>
+                            {barPrefix}
+                            {bar.slice(0, filledLength)}
+                          </text>
+                          <Show when={markerIndex >= filledLength}>
+                            <text fg={mutedColor}>
+                              {bar.slice(filledLength, markerIndex)}
+                            </text>
+                            <text fg={accentColor}>│</text>
+                            <text fg={mutedColor}>
+                              {bar.slice(markerIndex + 1)}
+                            </text>
+                          </Show>
+                          <Show when={markerIndex < filledLength}>
+                            <text fg={mutedColor}>
+                              {bar.slice(filledLength)}
+                            </text>
+                          </Show>
+                        </box>
+                        <text fg={mutedColor}>
+                          {`${" ".repeat(barPrefix.length)}${Math.round(percentLeft)}% (${formatDuration(
+                            resetSeconds,
+                          )})`}
+                        </text>
+                      </box>
+                    );
+                  })}
+                  <text fg={color}>
+                    {readyState()
+                      ? `Updated ${new Date(readyState()!.updatedAt).toLocaleTimeString(
+                          [],
+                          {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit",
+                            hour12: false,
+                          },
+                        )}`
+                      : ""}
+                  </text>
+                </box>
+              </Show>
             </box>
           </Show>
         </box>
