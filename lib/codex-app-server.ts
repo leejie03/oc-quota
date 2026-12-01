@@ -164,8 +164,8 @@ export function queryCodexAppServerUsage(): Promise<QuotaWindow[]> {
       id: 0,
       params: {
         clientInfo: {
-          name: "opencode_mystatus",
-          title: "OpenCode Mystatus",
+          name: "oc_quota",
+          title: "OC Quota",
           version: "1.2.4",
         },
       },

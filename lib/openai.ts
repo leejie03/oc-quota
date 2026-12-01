@@ -3,8 +3,8 @@
  *
  * [输入]: OAuth access token
  * [输出]: 格式化的额度使用情况
- * [定位]: 被 mystatus.ts 调用，处理 OpenAI 账号
- * [同步]: mystatus.ts, types.ts, utils.ts, i18n.ts
+ * [定位]: 被 oc-quota 调用，处理 OpenAI 账号
+ * [同步]: oc-quota, types.ts, utils.ts, i18n.ts
  */
 
 import { t } from "./i18n";

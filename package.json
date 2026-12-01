@@ -1,5 +1,5 @@
 {
-  "name": "opencode-mystatus-v2",
+  "name": "oc-quota",
   "version": "1.2.4",
   "type": "module",
   "exports": {

@@ -3,24 +3,16 @@ import { readFile } from "fs/promises";
 import { homedir } from "os";
 import { join } from "path";
 
-import { t } from "./lib/i18n";
-import { type AuthData, type QueryResult } from "./lib/types";
+import { type AuthData } from "./lib/types";
 import {
-  queryOpenAIUsage,
   queryOpenAIUsageWindows,
   type OpenAIAuthData,
-  type QuotaWindow,
 } from "./lib/openai";
 import { queryCodexAppServerUsage } from "./lib/codex-app-server";
-import { createProgressBar, formatDuration } from "./lib/utils";
-import { clampPercent, formatWindowLabel } from "./lib/quota-visuals";
-import { queryZaiUsage, queryZhipuUsage } from "./lib/zhipu";
-import { queryGoogleUsage } from "./lib/google";
-import { queryCopilotUsage } from "./lib/copilot";
-import { MystatusRpc } from "./rpc";
+import { OcQuotaRpc } from "./rpc";
 
 export default Plugin.define({
-  id: "opencode-mystatus",
+  id: "oc-quota",
   async setup(ctx) {
     const authPath = join(homedir(), ".local/share/opencode/auth.json");
 
@@ -123,136 +115,12 @@ export default Plugin.define({
       return codexQuota();
     }
 
-    await ctx.rpc.register(MystatusRpc, {
+    await ctx.rpc.register(OcQuotaRpc, {
       openaiUsage: async () => openAIQuota(),
     });
 
-    await ctx.tool.transform((editor) => {
-      editor.add({
-        name: "mystatus",
-        description:
-          "Query account quota usage for all configured AI platforms. Returns remaining quota percentages, usage stats, and reset countdowns with visual progress bars. Currently supports OpenAI (ChatGPT/Codex), Zhipu AI, Z.ai, Google Antigravity, and GitHub Copilot.",
-        input: {
-          type: "object",
-          properties: {},
-          additionalProperties: false,
-        },
-        async execute() {
-          let authData: AuthData;
-
-          try {
-            authData = await readLegacyAuthData();
-          } catch (err) {
-            return {
-              content: t.authError(
-                authPath,
-                err instanceof Error ? err.message : String(err),
-              ),
-            };
-          }
-
-          const openaiAuthData = await openAIAuth(authData);
-          const directOpenAIResult =
-            openaiAuthData?.methodID === "chatgpt-token-sharing"
-              ? null
-              : await queryOpenAIUsage(openaiAuthData);
-          let openaiResult = directOpenAIResult;
-
-          if (
-            openaiAuthData?.methodID === "chatgpt-token-sharing" ||
-            !directOpenAIResult ||
-            (!directOpenAIResult.success &&
-              isAuthFailure(directOpenAIResult.error))
-          ) {
-            try {
-              const windows = await queryCodexAppServerUsage();
-              if (windows.length) {
-                openaiResult = {
-                  success: true,
-                  output: formatCodexAppServerUsage(windows),
-                };
-              }
-            } catch (err) {
-              openaiResult = {
-                success: false,
-                error: directOpenAIResult?.error
-                  ? `${directOpenAIResult.error}\nCodex CLI fallback: ${errorMessage(err)}`
-                  : `Codex CLI quota query failed: ${errorMessage(err)}`,
-              };
-            }
-          }
-
-          const [
-            zhipuResult,
-            zaiResult,
-            googleResult,
-            copilotResult,
-          ] = await Promise.all([
-            queryZhipuUsage(authData["zhipuai-coding-plan"]),
-            queryZaiUsage(authData["zai-coding-plan"]),
-            queryGoogleUsage(),
-            queryCopilotUsage(authData["github-copilot"]),
-          ]);
-
-          const results: string[] = [];
-          const errors: string[] = [];
-
-          collectResult(openaiResult, t.openaiTitle, results, errors);
-          collectResult(zhipuResult, t.zhipuTitle, results, errors);
-          collectResult(zaiResult, t.zaiTitle, results, errors);
-          collectResult(googleResult, t.googleTitle, results, errors);
-          collectResult(copilotResult, t.copilotTitle, results, errors);
-
-          if (results.length === 0 && errors.length === 0) {
-            return { content: t.noAccounts };
-          }
-
-          let output = results.join("\n");
-          if (errors.length > 0) {
-            if (output) output += "\n\n";
-            output += t.queryFailed + errors.join("\n");
-          }
-
-          return { content: output };
-        },
-      });
-    });
   },
 });
-
-function collectResult(
-  result: QueryResult | null,
-  title: string,
-  results: string[],
-  errors: string[],
-): void {
-  if (!result) return;
-
-  if (result.success && result.output) {
-    if (results.length > 0) results.push("");
-    results.push(title, "", result.output);
-  } else if (result.error) {
-    errors.push(result.error);
-  }
-}
-
-function formatCodexAppServerUsage(windows: QuotaWindow[]): string {
-  const details = windows.map((window) => {
-    const used = clampPercent(window.usedPercent);
-    const remaining = Math.round(100 - used);
-    const resetSeconds = Number.isFinite(window.resetAfterSeconds)
-      ? Math.max(0, window.resetAfterSeconds)
-      : 0;
-
-    return [
-      formatWindowLabel(window.limitWindowSeconds),
-      `${createProgressBar(remaining)} ${t.remaining(remaining)}`,
-      t.resetIn(formatDuration(resetSeconds)),
-    ].join("\n");
-  });
-
-  return `Account:        OpenAI (Codex CLI)\n\n${details.join("\n\n")}`;
-}
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

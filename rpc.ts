@@ -1,7 +1,7 @@
 import { Rpc } from "@opencode/plugin/rpc";
 
-export const MystatusRpc = Rpc.define({
-  id: "opencode-mystatus",
+export const OcQuotaRpc = Rpc.define({
+  id: "oc-quota",
   methods: {
     openaiUsage: {
       input: {

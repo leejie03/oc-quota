@@ -12,7 +12,7 @@ import {
   formatWindowLabel,
   remainingPercent,
 } from "./lib/quota-visuals";
-import { MystatusRpc } from "./rpc";
+import { OcQuotaRpc } from "./rpc";
 
 type ReadyState = {
   kind: "ready";
@@ -33,7 +33,7 @@ const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 const MIN_FETCH_INTERVAL_MS = 30 * 1000;
 
 export default Plugin.define({
-  id: "opencode-mystatus.tui",
+  id: "oc-quota.tui",
   setup(context) {
     const readyCache: Partial<Record<QuotaProvider, ReadyState>> = {};
     const lastFetchAt: Partial<Record<QuotaProvider, number>> = {};
@@ -44,7 +44,7 @@ export default Plugin.define({
         provider: "opencode",
       });
       const [sidebarWidth, setSidebarWidth] = createSignal(1);
-      const api = context.client.rpc(MystatusRpc);
+      const api = context.client.rpc(OcQuotaRpc);
       let sidebarBox: { width: number } | undefined;
       let requestID = 0;
 
