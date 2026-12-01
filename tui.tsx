@@ -315,7 +315,7 @@ export default Plugin.define({
 
       return (
         <Show when={!sidebarOpen() && summary()}>
-          <box flexGrow={1} justifyContent="flex-end">
+          <box flexDirection="row" flexGrow={1} justifyContent="flex-end">
             <text fg={mutedColor}>{summary()}</text>
           </box>
         </Show>
