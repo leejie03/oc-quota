@@ -6,7 +6,18 @@ remaining-quota bars, an even-pace marker, and 24-hour update timestamps. The
 sidebar refreshes every five minutes and caches recent results. It stays hidden
 when the provider has no quota.
 
-Install this repository as an OpenCode plugin. It does not add a slash tool.
+## Install
+
+```sh
+opencode plugin add github:leejie03/oc-quota#main
+```
+
+The `#main` branch spec makes OpenCode check for updates on startup and every
+24 hours. A bare `github:leejie03/oc-quota` stays on the installed commit.
+
+Or clone the repo and add its directory to `plugins` in `opencode.json(c)`.
+
+The plugin does not add a slash tool.
 
 OpenAI credentials stay in OpenCode; only quota data is sent to the TUI through
 plugin RPC. OpenCode Go usage comes from the V2 usage-limits API. OpenAI quota

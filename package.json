@@ -6,5 +6,12 @@
     ".": "./index.ts",
     "./tui": "./tui.tsx",
     "./rpc": "./rpc.ts"
+  },
+  "files": ["index.ts", "tui.tsx", "rpc.ts", "lib"],
+  "keywords": ["opencode-plugin", "opencode", "quota", "tui"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leejie03/oc-quota.git"
   }
 }
