@@ -184,7 +184,7 @@ export default Plugin.define({
 
       const color = context.theme.text.base;
       const mutedColor = context.theme.text.muted;
-      const accentColor = context.theme.hue.accent[200];
+      const accentColor = context.theme.hue.accent[400];
 
       return (
         <box
