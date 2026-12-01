@@ -225,9 +225,11 @@ export default Plugin.define({
                       window.limitWindowSeconds > 0
                         ? (resetSeconds / window.limitWindowSeconds) * 100
                         : 0;
+                    // One spare column: the pace marker is ambiguous-width and
+                    // overflows the terminal's last cell at 100%.
                     const barWidth = Math.max(
                       1,
-                      sidebarWidth() - barPrefix.length,
+                      sidebarWidth() - barPrefix.length - 1,
                     );
                     const bar = createProgressBar(
                       percentLeft,
