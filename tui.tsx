@@ -184,7 +184,6 @@ export default Plugin.define({
 
       const color = context.theme.text.base;
       const mutedColor = context.theme.text.muted;
-      const accentColor = context.theme.hue.accent[400];
 
       return (
         <box
@@ -251,7 +250,7 @@ export default Plugin.define({
                             <text fg={mutedColor}>
                               {bar.slice(filledLength, markerIndex)}
                             </text>
-                            <text fg={accentColor}>│</text>
+                            <text fg={color}>│</text>
                             <text fg={mutedColor}>
                               {bar.slice(markerIndex + 1)}
                             </text>
