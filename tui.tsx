@@ -303,7 +303,9 @@ export default Plugin.define({
 
       function summary() {
         const ready = readyState();
-        if (!ready) return "";
+        if (!ready) {
+          return currentState().kind === "loading" ? "Loading usage…" : "";
+        }
         const windows = ready.windows.map((window) => {
           const label =
             window.label ?? formatWindowLabel(window.limitWindowSeconds);
