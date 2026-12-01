@@ -19,6 +19,13 @@ Or clone the repo and add its directory to `plugins` in `opencode.json(c)`.
 
 The plugin does not add a slash tool.
 
+## Features
+
+- Picks the provider from the active conversation's model: OpenAI or OpenCode Go.
+- Bars show quota remaining and mark the even-spending pace with a `│` marker.
+- Caches the last result per provider, so pane changes do not flash a loader.
+- Hides itself when the provider has no quota.
+
 OpenAI credentials stay in OpenCode; only quota data is sent to the TUI through
 plugin RPC. OpenCode Go usage comes from the V2 usage-limits API. OpenAI quota
 checks saved legacy Codex OAuth connections first. Add one with `/connect` →
