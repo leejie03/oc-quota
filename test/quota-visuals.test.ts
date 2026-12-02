@@ -25,8 +25,8 @@ test("shows the percentage of quota remaining", () => {
 });
 
 test("marks the expected remaining-quota pace on the bar", () => {
-  assert.equal(withPaceMarker("████░░░░", 50), "████│░░░");
-  assert.equal(withPaceMarker("░░░░", 100), "░░░│");
+  assert.equal(withPaceMarker("████░░░░", 50), "████|░░░");
+  assert.equal(withPaceMarker("░░░░", 100), "░░░|");
 });
 
 test("labels five-hour and seven-day quota windows", () => {

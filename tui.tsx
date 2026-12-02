@@ -229,8 +229,8 @@ export default Plugin.define({
                       window.limitWindowSeconds > 0
                         ? (resetSeconds / window.limitWindowSeconds) * 100
                         : 0;
-                    // One spare column: the pace marker is ambiguous-width and
-                    // overflows the terminal's last cell at 100%.
+                    // One spare column keeps the bar off the terminal's last
+                    // cell, which can force a wrap.
                     const barWidth = Math.max(
                       1,
                       sidebarWidth() - barPrefix.length - 1,
@@ -243,7 +243,7 @@ export default Plugin.define({
                     const filledLength = Math.round(
                       (Math.max(0, Math.min(100, percentLeft)) / 100) * barWidth,
                     );
-                    const markerIndex = bar.indexOf("│");
+                    const markerIndex = bar.indexOf("|");
 
                     return (
                       <box flexDirection="column">
@@ -256,7 +256,7 @@ export default Plugin.define({
                             <text fg={mutedColor}>
                               {bar.slice(filledLength, markerIndex)}
                             </text>
-                            <text fg={color}>│</text>
+                            <text fg={color}>|</text>
                             <text fg={mutedColor}>
                               {bar.slice(markerIndex + 1)}
                             </text>
