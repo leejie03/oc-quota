@@ -243,7 +243,7 @@ export default Plugin.define({
                     const filledLength = Math.round(
                       (Math.max(0, Math.min(100, percentLeft)) / 100) * barWidth,
                     );
-                    const markerIndex = bar.indexOf("|");
+                    const markerIndex = bar.indexOf("│");
 
                     return (
                       <box flexDirection="column">
@@ -256,7 +256,7 @@ export default Plugin.define({
                             <text fg={mutedColor}>
                               {bar.slice(filledLength, markerIndex)}
                             </text>
-                            <text fg={color}>|</text>
+                            <text fg={color}>│</text>
                             <text fg={mutedColor}>
                               {bar.slice(markerIndex + 1)}
                             </text>

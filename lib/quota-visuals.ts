@@ -11,7 +11,9 @@ export function withPaceMarker(bar: string, pacePercent: number): string {
   const markerIndex = Math.round(
     (clampPercent(pacePercent) / 100) * (bar.length - 1),
   );
-  return `${bar.slice(0, markerIndex)}|${bar.slice(markerIndex + 1)}`;
+  // Omit the marker at the last cell: it overflows the terminal edge.
+  if (markerIndex >= bar.length - 1) return bar;
+  return `${bar.slice(0, markerIndex)}│${bar.slice(markerIndex + 1)}`;
 }
 
 export function formatWindowLabel(seconds: number): string {
